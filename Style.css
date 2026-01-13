@@ -1,0 +1,143 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: Segoe UI, Arial, sans-serif;
+}
+
+body {
+    background: #0f1115;
+    color: #e6e6eb;
+    height: 100vh;
+}
+
+/* Top Tabs */
+.topbar {
+    display: flex;
+    background: #12141b;
+    border-bottom: 1px solid #2a2f3a;
+}
+
+.tab {
+    padding: 14px 22px;
+    cursor: pointer;
+    color: #9aa0b4;
+    transition: background 0.2s, color 0.2s;
+}
+
+.tab:hover {
+    background: #1f2330;
+    color: #ffffff;
+}
+
+.tab.active {
+    color: #7c7cff;
+    background: #171a21;
+}
+
+/* Content */
+.content {
+    padding: 30px;
+}
+
+.page {
+    display: none;
+}
+
+.page.active {
+    display: block;
+}
+
+h1 {
+    margin-bottom: 20px;
+}
+
+/* Cards */
+.card {
+    background: #171a21;
+    border: 1px solid #2a2f3a;
+    border-radius: 12px;
+    padding: 20px;
+    width: 400px;
+    margin-bottom: 20px;
+}
+
+.label {
+    font-size: 13px;
+    color: #9aa0b4;
+}
+
+.value {
+    margin-top: 8px;
+    font-size: 24px;
+    font-weight: 600;
+}
+
+/* Biome List */
+.list {
+    margin-top: 8px;
+    font-size: 14px;
+    display: flex;
+    flex-wrap: wrap;
+}
+
+.list span {
+    transition: all 0.3s ease;
+}
+
+/* Hotkey */
+.hotkey-box {
+    display: flex;
+    align-items: center;
+    margin-top: 10px;
+}
+
+.hotkey-box input {
+    width: 80px;
+    padding: 10px;
+    background: #0b0d12;
+    border: 1px solid #2a2f3a;
+    border-radius: 8px;
+    color: #e6e6eb;
+    text-align: center;
+    outline: none;
+}
+
+.hotkey-box input:focus {
+    border-color: #7c7cff;
+}
+
+.plus {
+    margin: 0 10px;
+    font-weight: 600;
+    color: #9aa0b4;
+}
+
+.hint {
+    margin-top: 10px;
+    font-size: 12px;
+    color: #9aa0b4;
+}
+/* Start / Stop Buttons */
+button {
+    padding: 10px 20px;
+    margin-right: 10px;
+    background-color: #171a21; /* same as card background */
+    border: 1px solid #2a2f3a; /* card border color */
+    border-radius: 12px;
+    color: #e6e6eb;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s, color 0.2s, border 0.2s;
+}
+
+button:hover {
+    background-color: #1f2330;
+    border-color: #7c7cff;
+    color: #ffffff;
+}
+
+button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}

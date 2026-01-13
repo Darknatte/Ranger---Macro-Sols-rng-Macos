@@ -1,0 +1,1152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ranger</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+        }
+
+        body {
+            background: #0f1115;
+            color: #e6e6eb;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .startup-screen {
+            position: fixed;
+            inset: 0;
+            background: #0f1115;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+        }
+
+        .startup-screen.hidden {
+            display: none;
+        }
+
+        .startup-card {
+            background: #171a21;
+            border: 1px solid #2a2f3a;
+            border-radius: 12px;
+            padding: 40px;
+            max-width: 520px;
+            width: 90%;
+            text-align: center;
+        }
+
+        .startup-card h1 {
+            color: #7c7cff;
+            margin-bottom: 32px;
+            font-size: 28px;
+        }
+
+        .startup-option {
+            background: #0b0d12;
+            border: 1px solid #2a2f3a;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .startup-option:hover {
+            background: #12141b;
+            border-color: #7c7cff;
+        }
+
+        .startup-checkbox {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            margin-bottom: 8px;
+        }
+
+        .startup-checkbox input[type="checkbox"] {
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            background: #171a21;
+            border: 2px solid #2a2f3a;
+            border-radius: 4px;
+            cursor: pointer;
+            position: relative;
+            transition: all 0.2s;
+        }
+
+        .startup-checkbox input[type="checkbox"]:checked {
+            background: #7c7cff;
+            border-color: #7c7cff;
+        }
+
+        .startup-checkbox input[type="checkbox"]:checked::after {
+            content: "✓";
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 14px;
+            font-weight: bold;
+        }
+
+        .startup-description {
+            font-size: 13px;
+            color: #9aa0b4;
+            line-height: 1.4;
+        }
+
+        .startup-continue {
+            margin-top: 32px;
+            padding: 14px 32px;
+            background: #7c7cff;
+            border: none;
+            border-radius: 8px;
+            color: white;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+            width: 100%;
+        }
+
+        .startup-continue:hover {
+            background: #6868dd;
+        }
+
+        .startup-continue:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .topbar {
+            display: flex;
+            background: #12141b;
+            border-bottom: 1px solid #2a2f3a;
+            user-select: none;
+        }
+
+        .tab {
+            padding: 14px 24px;
+            cursor: pointer;
+            color: #9aa0b4;
+            transition: all 0.2s;
+            font-weight: 500;
+        }
+
+        .tab:hover {
+            background: #1f2330;
+            color: white;
+        }
+
+        .tab.active {
+            color: #7c7cff;
+            background: #171a21;
+            border-bottom: 3px solid #7c7cff;
+        }
+
+        .content {
+            padding: 32px;
+            max-height: calc(100vh - 52px);
+            overflow-y: auto;
+        }
+
+        .page {
+            display: none;
+        }
+
+        .page.active {
+            display: block;
+        }
+
+        h1 {
+            margin-bottom: 24px;
+            font-size: 28px;
+            font-weight: 600;
+        }
+
+        .card {
+            background: #171a21;
+            border: 1px solid #2a2f3a;
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 24px;
+            max-width: 860px;
+        }
+
+        .label {
+            font-size: 13px;
+            color: #9aa0b4;
+            margin-bottom: 10px;
+            font-weight: 500;
+        }
+
+        .value {
+            font-size: 26px;
+            font-weight: 700;
+            margin-top: 8px;
+        }
+
+        .list {
+            margin-top: 12px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .biome-item {
+            padding: 8px 16px;
+            background: #0b0d12;
+            border: 1px solid #2a2f3a;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: all 0.25s ease;
+        }
+
+        .biome-item.detected {
+            border-color: #7c7cff;
+            box-shadow: 0 0 12px rgba(124, 124, 255, 0.25);
+            transform: translateY(-1px);
+        }
+
+        button {
+            padding: 10px 20px;
+            margin-right: 12px;
+            background: #171a21;
+            border: 1px solid #2a2f3a;
+            border-radius: 10px;
+            color: #e6e6eb;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        button:hover:not(:disabled) {
+            background: #1f2330;
+            border-color: #7c7cff;
+            color: white;
+        }
+
+        button:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+
+        .checkbox-wrapper {
+            display: flex;
+            align-items: center;
+            padding: 12px 16px;
+            background: #0b0d12;
+            border: 1px solid #2a2f3a;
+            border-radius: 10px;
+            margin-bottom: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .checkbox-wrapper:hover {
+            background: #12141b;
+            border-color: #7c7cff;
+        }
+
+        .checkbox-wrapper input[type="checkbox"] {
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            background: #171a21;
+            border: 2px solid #2a2f3a;
+            border-radius: 5px;
+            margin-right: 14px;
+            cursor: pointer;
+            position: relative;
+            flex-shrink: 0;
+        }
+
+        .checkbox-wrapper input[type="checkbox"]:checked {
+            background: #7c7cff;
+            border-color: #7c7cff;
+        }
+
+        .checkbox-wrapper input[type="checkbox"]:checked::after {
+            content: "✓";
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        input[type="text"],
+        input[type="number"],
+        textarea {
+            width: 100%;
+            padding: 11px 14px;
+            background: #0b0d12;
+            border: 1px solid #2a2f3a;
+            border-radius: 8px;
+            color: #e6e6eb;
+            font-size: 14px;
+            margin-bottom: 12px;
+        }
+
+        input:focus,
+        textarea:focus {
+            outline: none;
+            border-color: #7c7cff;
+            box-shadow: 0 0 0 3px rgba(124,124,255,0.12);
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 84px;
+        }
+
+        .hint {
+            font-size: 12px;
+            color: #9aa0b4;
+            margin-top: 6px;
+            line-height: 1.4;
+        }
+
+        .blocked-phrase-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 14px;
+            background: #0b0d12;
+            border: 1px solid #2a2f3a;
+            border-radius: 8px;
+            margin-bottom: 8px;
+        }
+
+        .remove-phrase-btn {
+            padding: 6px 14px;
+            margin: 0;
+            font-size: 13px;
+            background: #ef4444;
+            border-color: #dc2626;
+        }
+
+        .remove-phrase-btn:hover {
+            background: #dc2626;
+            border-color: #b91c1c;
+        }
+
+        .platform-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            background: #22c55e;
+            color: white;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 600;
+            margin-left: 12px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="startup-screen" id="startupScreen">
+    <div class="startup-card">
+        <h1>Welcome to Ranger <span class="platform-badge">macOS</span></h1>
+
+        <div class="startup-option">
+            <div class="startup-checkbox">
+                <input type="checkbox" id="deleteLogsCheckbox">
+                <label for="deleteLogsCheckbox">Delete Roblox logs before starting</label>
+            </div>
+            <div class="startup-description">
+                This will close Roblox and clear old log files. On macOS, logs are stored in ~/Library/Logs/Roblox/
+            </div>
+        </div>
+
+        <div id="startupStatus" class="hint" style="text-align:center; margin-top:20px; min-height:1.4em;"></div>
+
+        <button class="startup-continue" id="continueBtn">Continue</button>
+    </div>
+</div>
+
+<div class="topbar">
+    <div class="tab active" id="dashboardTab">Dashboard</div>
+    <div class="tab" id="antiafkTab">Anti-AFK</div>
+    <div class="tab" id="settingsTab">Settings</div>
+</div>
+
+<div class="content">
+
+    <div id="dashboard" class="page active">
+        <h1>Dashboard</h1>
+        <div style="display: flex; align-items: center; gap: 18px; margin-bottom: 18px;">
+            <span style="font-size: 18px; color: #ffffff;">Running time:</span>
+            <span id="dashboardTimer" style="font-size: 22px; font-weight: 600; color: #ffffff;">00:00:00</span>
+        </div>
+
+        <div class="card">
+            <button id="startBtn">Start Detection</button>
+            <button id="stopBtn" disabled>Stop Detection</button>
+            <button id="resetBtn">Reset Counts</button>
+        </div>
+
+        <div class="card">
+            <div class="label">Biomes Detected</div>
+            <div id="biomesList" class="list"></div>
+        </div>
+    </div>
+
+    <div id="antiafk" class="page">
+        <h1>Anti-AFK</h1>
+
+        <div class="card">
+            <div class="label">Anti-AFK Status</div>
+            <div style="margin: 20px 0; display:flex; align-items:center; gap:24px; flex-wrap:wrap;">
+                <button id="toggleAfkBtn" style="padding:14px 32px; font-size:16px;">
+                    Start Anti-AFK
+                </button>
+                <span id="afkStatus" class="hint" style="font-size:15px; font-weight:500;">
+                    Inactive
+                </span>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="label">Movement Settings</div>
+            <div class="checkbox-wrapper">
+                <input type="checkbox" id="walkAroundCheckbox" checked>
+                <label for="walkAroundCheckbox">Walk back and forth (W, S)</label>
+            </div>
+            <div class="checkbox-wrapper">
+                <input type="checkbox" id="jumpCheckbox" checked>
+                <label for="jumpCheckbox">Press Spacebar</label>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="label">Timing</div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:24px; max-width:520px;">
+                <div>
+                    <div class="label" style="margin-bottom:8px;">Action every</div>
+                    <input type="number" id="actionInterval" min="15" max="300" value="45" style="width:110px;">
+                    <span class="hint">seconds</span>
+                </div>
+                <div>
+                    <div class="label" style="margin-bottom:8px;">Max idle time</div>
+                    <input type="number" id="maxIdleTime" min="60" max="1800" value="300" style="width:110px;">
+                    <span class="hint">seconds</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="label">Advanced Options</div>
+            <div class="checkbox-wrapper">
+                <input type="checkbox" id="chatMessagesCheckbox">
+                <label for="chatMessagesCheckbox">Send random chat messages (only if you did age verification)</label>
+            </div>
+            <div id="chatMessagesContainer" style="margin:12px 0 0 36px; display:none;">
+                <textarea id="customChatMessages" rows="4" placeholder="One message per line... (leave empty for defaults)"></textarea>
+                <div class="hint">Keep messages natural & short</div>
+            </div>
+            <div class="checkbox-wrapper" style="margin-top:20px;">
+                <input type="checkbox" id="onlyInRobloxCheckbox" checked>
+                <label for="onlyInRobloxCheckbox">Only active when Roblox window is focused</label>
+            </div>
+        </div>
+
+        <div class="card" style="background:rgba(124,124,255,0.07); border-color:#7c7cff33;">
+            <div class="label" style="color:#7c7cff;">macOS Compatibility Notes</div>
+            <div style="margin-top:12px; line-height:1.5;">
+                • Window management uses macOS accessibility APIs<br>
+                • Keyboard simulation requires Accessibility permissions<br>
+                • Some features may require macOS 11.0 or later<br>
+                • Backend connection status: <span id="macosApiStatus" style="color:#ef4444;">Not Connected</span>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="label">Roblox Window Controls</div>
+            <div style="margin-top:16px; display:flex; gap:12px;">
+                <button id="showRobloxBtn" style="flex:1;">Show Roblox</button>
+                <button id="hideRobloxBtn" style="flex:1;">Hide Roblox</button>
+            </div>
+            <div id="windowControlStatus" class="hint" style="margin-top:12px; min-height:1.4em; text-align:center;"></div>
+        </div>
+    </div>
+
+    <div id="settings" class="page">
+        <h1>Settings</h1>
+
+        <div class="card">
+            <div class="label">Webhook Configuration</div>
+            <div style="margin-top:16px;">
+                <input id="webhookUrlInput" type="text" placeholder="Discord Webhook URL">
+                <div class="checkbox-wrapper" style="margin-top:12px;">
+                    <input type="checkbox" id="screenshotCheckbox">
+                    <label for="screenshotCheckbox">Send screenshots on detection</label>
+                </div>
+                <div class="checkbox-wrapper">
+                    <input type="checkbox" id="biomePngCheckbox">
+                    <label for="biomePngCheckbox">Send biome PNG image</label>
+                </div>
+                <div style="margin-top:16px;">
+                    <button id="saveWebhookBtn">Save Webhook</button>
+                    <button id="testWebhookBtn">Test Webhook</button>
+                </div>
+            </div>
+            <div id="webhookStatus" class="hint" style="margin-top:16px; min-height:1.4em;"></div>
+        </div>
+
+        <div class="card">
+            <div class="label">Support</div>
+            <div class="hint" style="font-size:14px; margin-top:8px;">
+                Need help? Add me on Discord: <strong>Square.ow</strong>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="label">Blocked Phrases</div>
+            <div style="margin-top: 10px;">
+                <input id="blockedPhraseInput" type="text" placeholder="Enter phrase to block">
+                <button id="addBlockedPhraseBtn">Add Blocked Phrase</button>
+            </div>
+            <div id="blockedPhrasesList" style="margin-top: 15px;"></div>
+            <div id="blockedPhraseStatus" class="hint" style="margin-top: 10px;"></div>
+        </div>
+
+        <div class="card">
+            <div class="label">Add User</div>
+            <div style="margin-top: 10px;">
+                <input id="usernameInput" type="text" placeholder="Roblox Username">
+                <input id="sharelinkInput" type="text" placeholder="Share Link (optional)">
+                <button id="addUserBtn">Add User</button>
+            </div>
+            <div id="userStatus" class="hint" style="margin-top: 10px;"></div>
+        </div>
+
+        <div class="card" id="userProfileCard" style="display: none;">
+            <div class="label">User Profile</div>
+            <div id="userProfileContent" style="margin-top: 15px;"></div>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    // macOS-specific configuration
+    const isMacOS = navigator.platform.toUpperCase().indexOf('MAC') >= 0;
+    let apiReady = false;
+    let detectionRunning = false;
+    let afkIsRunning = false;
+
+    // Storage using localStorage for persistence
+    const storage = {
+        get(key) {
+            try {
+                return JSON.parse(localStorage.getItem(key));
+            } catch {
+                return null;
+            }
+        },
+        set(key, value) {
+            localStorage.setItem(key, JSON.stringify(value));
+        }
+    };
+
+    // Timer
+    let dashboardTimerSeconds = 0;
+    function updateDashboardTimer() {
+        const h = String(Math.floor(dashboardTimerSeconds / 3600)).padStart(2, '0');
+        const m = String(Math.floor((dashboardTimerSeconds % 3600) / 60)).padStart(2, '0');
+        const s = String(dashboardTimerSeconds % 60).padStart(2, '0');
+        document.getElementById('dashboardTimer').textContent = `${h}:${m}:${s}`;
+    }
+    setInterval(() => {
+        if (detectionRunning) {
+            dashboardTimerSeconds++;
+            updateDashboardTimer();
+        }
+    }, 1000);
+    updateDashboardTimer();
+
+    // API connection check
+    function waitForAPI() {
+        return new Promise((resolve) => {
+            const checkAPI = () => {
+                if (window.pywebview && window.pywebview.api) {
+                    apiReady = true;
+                    document.getElementById('macosApiStatus').textContent = 'Connected';
+                    document.getElementById('macosApiStatus').style.color = '#22c55e';
+                    resolve(true);
+                } else {
+                    setTimeout(checkAPI, 100);
+                }
+            };
+            checkAPI();
+            
+            // Timeout after 5 seconds
+            setTimeout(() => {
+                if (!apiReady) {
+                    console.warn('Backend API not available - using localStorage mode');
+                    document.getElementById('macosApiStatus').textContent = 'Offline Mode';
+                    document.getElementById('macosApiStatus').style.color = '#fbbf24';
+                    resolve(false);
+                }
+            }, 5000);
+        });
+    }
+
+    // Startup screen
+    const startupScreen = document.getElementById("startupScreen");
+    const continueBtn = document.getElementById("continueBtn");
+    const deleteLogsCheckbox = document.getElementById("deleteLogsCheckbox");
+    const startupStatus = document.getElementById("startupStatus");
+
+    continueBtn.addEventListener("click", async () => {
+        const shouldDelete = deleteLogsCheckbox.checked;
+
+        if (shouldDelete && window.pywebview?.api?.delete_roblox_logs) {
+            try {
+                startupStatus.textContent = "Closing Roblox...";
+                startupStatus.style.color = "#7c7cff";
+                continueBtn.disabled = true;
+
+                await new Promise(r => setTimeout(r, 600));
+                startupStatus.textContent = "Deleting logs from ~/Library/Logs/Roblox/...";
+
+                const result = await window.pywebview.api.delete_roblox_logs();
+
+                if (result.success) {
+                    startupStatus.textContent = `Deleted ${result.deleted || '?'} log files`;
+                    startupStatus.style.color = "#22c55e";
+
+                    if (result.reopened) {
+                        await new Promise(r => setTimeout(r, 700));
+                        startupStatus.textContent += " – Roblox reopened";
+                    }
+                } else {
+                    startupStatus.textContent = result.error || "Operation failed";
+                    startupStatus.style.color = "#ef4444";
+                }
+
+                await new Promise(r => setTimeout(r, 1800));
+            } catch (e) {
+                startupStatus.textContent = "Error during cleanup";
+                startupStatus.style.color = "#ef4444";
+                await new Promise(r => setTimeout(r, 1800));
+            } finally {
+                continueBtn.disabled = false;
+            }
+        }
+
+        startupScreen.classList.add("hidden");
+    });
+
+    // Tab switching
+    function showTab(pageId, tabElement) {
+        document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        document.getElementById(pageId).classList.add('active');
+        if (tabElement) {
+            tabElement.classList.add('active');
+        }
+    }
+
+    document.getElementById("dashboardTab").onclick = function() { showTab("dashboard", this); };
+    document.getElementById("antiafkTab").onclick = function() { showTab("antiafk", this); };
+    document.getElementById("settingsTab").onclick = function() { showTab("settings", this); };
+
+    // Biomes
+    const biomes = [
+        { name: "Normal", color: "#4ade80", count: 0 },
+        { name: "Windy", color: "#22d3ee", count: 0 },
+        { name: "Snowy", color: "#e0e0e0", count: 0 },
+        { name: "Rainy", color: "#3b82f6", count: 0 },
+        { name: "Starfall", color: "#60a5fa", count: 0 },
+        { name: "Null", color: "#6b7280", count: 0 },
+        { name: "Hell", color: "#ef4444", count: 0 },
+        { name: "Corruption", color: "#a855f7", count: 0 },
+        { name: "Glitched", color: "#22c55e", count: 0 },
+        { name: "Dreamspace", color: "#ec4899", count: 0 },
+        { name: "Cyberspace", color: "#3b82f6", count: 0 },
+        { name: "Heaven", color: "#fbbf24", count: 0 },
+        { name: "Sand storm", color: "#fcd34d", count: 0 },
+        { name: "Aurora", color: "#8b5cf6", count: 0 },
+        { name: "Unknown", color: "#6b7280", count: 0 }
+    ];
+
+    let currentBiome = null;
+
+    function renderBiomes() {
+        const listContainer = document.getElementById("biomesList");
+        listContainer.innerHTML = "";
+        biomes.forEach(b => {
+            const div = document.createElement("div");
+            div.className = "biome-item";
+            if (b.name === currentBiome && b.count > 0) {
+                div.classList.add("detected");
+            }
+            div.innerHTML = `<span style="color: ${b.color}; font-weight: 600;">${b.name}</span>: ${b.count}`;
+            listContainer.appendChild(div);
+        });
+        storage.set('biomes', biomes);
+    }
+
+    // Load saved biomes
+    const savedBiomes = storage.get('biomes');
+    if (savedBiomes) {
+        savedBiomes.forEach((saved, idx) => {
+            if (biomes[idx]) biomes[idx].count = saved.count || 0;
+        });
+    }
+    renderBiomes();
+
+    // Detection controls
+    const startBtn = document.getElementById("startBtn");
+    const stopBtn = document.getElementById("stopBtn");
+    const resetBtn = document.getElementById("resetBtn");
+
+    startBtn.addEventListener("click", async () => {
+        if (window.pywebview?.api?.start_detection) {
+            await window.pywebview.api.start_detection();
+        }
+        detectionRunning = true;
+        startBtn.disabled = true;
+        stopBtn.disabled = false;
+    });
+
+    stopBtn.addEventListener("click", async () => {
+        if (window.pywebview?.api?.stop_detection) {
+            await window.pywebview.api.stop_detection();
+        }
+        detectionRunning = false;
+        startBtn.disabled = false;
+        stopBtn.disabled = true;
+    });
+
+    resetBtn.addEventListener("click", async () => {
+        if (window.pywebview?.api?.reset_counts) {
+            await window.pywebview.api.reset_counts();
+        }
+        biomes.forEach(b => b.count = 0);
+        currentBiome = null;
+        dashboardTimerSeconds = 0;
+        renderBiomes();
+        updateDashboardTimer();
+    });
+
+    // Anti-AFK
+    const toggleAfkBtn = document.getElementById("toggleAfkBtn");
+    const afkStatus = document.getElementById("afkStatus");
+
+    toggleAfkBtn.addEventListener("click", async () => {
+        try {
+            toggleAfkBtn.disabled = true;
+            afkStatus.textContent = afkIsRunning ? "Stopping..." : "Starting...";
+            afkStatus.style.color = "#9aa0b4";
+            
+            const newState = !afkIsRunning;
+            
+            if (window.pywebview?.api?.toggle_anti_afk) {
+                if (newState) {
+                    const settings = {
+                        walk_around: document.getElementById("walkAroundCheckbox").checked,
+                        jump: document.getElementById("jumpCheckbox").checked,
+                        chat_messages: document.getElementById("chatMessagesCheckbox").checked,
+                        only_in_roblox: document.getElementById("onlyInRobloxCheckbox").checked,
+                        action_interval: parseInt(document.getElementById("actionInterval").value) || 45,
+                        max_idle_time: parseInt(document.getElementById("maxIdleTime").value) || 300,
+                        custom_messages: (document.getElementById("customChatMessages").value || "")
+                            .split('\n').filter(msg => msg.trim())
+                    };
+                    await window.pywebview.api.update_anti_afk_settings(settings);
+                }
+                
+                const result = await window.pywebview.api.toggle_anti_afk(newState);
+                afkIsRunning = result.running;
+            } else {
+                afkIsRunning = newState;
+            }
+            
+            toggleAfkBtn.textContent = afkIsRunning ? "Stop Anti-AFK" : "Start Anti-AFK";
+            afkStatus.textContent = afkIsRunning ? "✓ Running" : "Inactive";
+            afkStatus.style.color = afkIsRunning ? "#22c55e" : "#9aa0b4";
+            
+        } catch(e) {
+            afkStatus.textContent = `Error: ${e.message}`;
+            afkStatus.style.color = "#ef4444";
+        } finally {
+            toggleAfkBtn.disabled = false;
+        }
+    });
+
+    document.getElementById("chatMessagesCheckbox").addEventListener("change", e => {
+        document.getElementById("chatMessagesContainer").style.display = e.target.checked ? "block" : "none";
+    });
+
+    // Window controls
+    document.getElementById("showRobloxBtn").addEventListener("click", async () => {
+        const status = document.getElementById("windowControlStatus");
+        if (window.pywebview?.api?.show_roblox_windows) {
+            try {
+                status.textContent = "Showing windows...";
+                const result = await window.pywebview.api.show_roblox_windows();
+                status.textContent = result.message || "Windows shown";
+                status.style.color = result.success ? "#22c55e" : "#ef4444";
+            } catch (e) {
+                status.textContent = "Error showing windows";
+                status.style.color = "#ef4444";
+            }
+        } else {
+            status.textContent = "Window control not available";
+            status.style.color = "#ef4444";
+        }
+        setTimeout(() => status.textContent = "", 3000);
+    });
+
+    document.getElementById("hideRobloxBtn").addEventListener("click", async () => {
+        const status = document.getElementById("windowControlStatus");
+        if (window.pywebview?.api?.hide_roblox_windows) {
+            try {
+                status.textContent = "Hiding windows...";
+                const result = await window.pywebview.api.hide_roblox_windows();
+                status.textContent = result.message || "Windows hidden";
+                status.style.color = result.success ? "#22c55e" : "#ef4444";
+            } catch (e) {
+                status.textContent = "Error hiding windows";
+                status.style.color = "#ef4444";
+            }
+        } else {
+            status.textContent = "Window control not available";
+            status.style.color = "#ef4444";
+        }
+        setTimeout(() => status.textContent = "", 3000);
+    });
+
+    // Webhook settings
+    const webhookUrlInput = document.getElementById("webhookUrlInput");
+    const screenshotCheckbox = document.getElementById("screenshotCheckbox");
+    const biomePngCheckbox = document.getElementById("biomePngCheckbox");
+    const saveWebhookBtn = document.getElementById("saveWebhookBtn");
+    const testWebhookBtn = document.getElementById("testWebhookBtn");
+    const webhookStatus = document.getElementById("webhookStatus");
+
+    // Load webhook settings
+    async function loadWebhookSettings() {
+        if (window.pywebview?.api?.get_webhook_settings) {
+            try {
+                const settings = await window.pywebview.api.get_webhook_settings();
+                webhookUrlInput.value = settings.webhook_url || "";
+                screenshotCheckbox.checked = settings.screenshot_enabled || false;
+                biomePngCheckbox.checked = settings.send_biome_png || false;
+            } catch (e) {
+                console.error("Failed to load webhook settings:", e);
+            }
+        } else {
+            const saved = storage.get('webhookSettings');
+            if (saved) {
+                webhookUrlInput.value = saved.webhook_url || "";
+                screenshotCheckbox.checked = saved.screenshot_enabled || false;
+                biomePngCheckbox.checked = saved.send_biome_png || false;
+            }
+        }
+    }
+
+    saveWebhookBtn.addEventListener("click", async () => {
+        const webhookUrl = webhookUrlInput.value.trim();
+        const screenshotEnabled = screenshotCheckbox.checked;
+        const biomePngEnabled = biomePngCheckbox.checked;
+
+        if (!webhookUrl) {
+            webhookStatus.textContent = "Please enter a webhook URL";
+            webhookStatus.style.color = "#ef4444";
+            return;
+        }
+
+        webhookStatus.textContent = "Saving...";
+        webhookStatus.style.color = "#9aa0b4";
+
+        try {
+            const settings = {
+                webhook_url: webhookUrl,
+                screenshot_enabled: screenshotEnabled,
+                send_biome_png: biomePngEnabled
+            };
+
+            if (window.pywebview?.api?.save_webhook_settings) {
+                await window.pywebview.api.save_webhook_settings(settings);
+            } else {
+                storage.set('webhookSettings', settings);
+            }
+
+            webhookStatus.textContent = "Webhook settings saved";
+            webhookStatus.style.color = "#22c55e";
+        } catch (error) {
+            webhookStatus.textContent = "Error saving settings";
+            webhookStatus.style.color = "#ef4444";
+        }
+    });
+
+    testWebhookBtn.addEventListener("click", async () => {
+        const webhookUrl = webhookUrlInput.value.trim();
+
+        if (!webhookUrl) {
+            webhookStatus.textContent = "Please enter a webhook URL";
+            webhookStatus.style.color = "#ef4444";
+            return;
+        }
+
+        webhookStatus.textContent = "Testing webhook...";
+        webhookStatus.style.color = "#9aa0b4";
+
+        try {
+            if (window.pywebview?.api?.test_webhook) {
+                const result = await window.pywebview.api.test_webhook();
+                webhookStatus.textContent = result.success ? "Webhook test successful!" : "Webhook test failed";
+                webhookStatus.style.color = result.success ? "#22c55e" : "#ef4444";
+            } else {
+                // Test webhook directly
+                const response = await fetch(webhookUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        content: "🧪 Test message from Ranger (macOS)",
+                        embeds: [{
+                            title: "Webhook Test",
+                            description: "If you see this, your webhook is working correctly!",
+                            color: 8167679,
+                            timestamp: new Date().toISOString()
+                        }]
+                    })
+                });
+
+                webhookStatus.textContent = response.ok ? "Webhook test successful!" : "Webhook test failed";
+                webhookStatus.style.color = response.ok ? "#22c55e" : "#ef4444";
+            }
+        } catch (error) {
+            webhookStatus.textContent = "Error testing webhook: " + error.message;
+            webhookStatus.style.color = "#ef4444";
+        }
+    });
+
+    // Blocked phrases
+    const blockedPhraseInput = document.getElementById("blockedPhraseInput");
+    const addBlockedPhraseBtn = document.getElementById("addBlockedPhraseBtn");
+    const blockedPhraseStatus = document.getElementById("blockedPhraseStatus");
+    const blockedPhrasesList = document.getElementById("blockedPhrasesList");
+
+    async function loadBlockedPhrases() {
+        let phrases = [];
+        
+        if (window.pywebview?.api?.get_blocked_phrases) {
+            try {
+                phrases = await window.pywebview.api.get_blocked_phrases();
+            } catch (e) {
+                console.error("Failed to load blocked phrases:", e);
+            }
+        } else {
+            phrases = storage.get('blockedPhrases') || [];
+        }
+        
+        blockedPhrasesList.innerHTML = "";
+        
+        if (phrases.length === 0) {
+            blockedPhrasesList.innerHTML = '<div style="color: #9aa0b4; font-size: 13px;">No blocked phrases</div>';
+            return;
+        }
+        
+        phrases.forEach(phrase => {
+            const item = document.createElement("div");
+            item.className = "blocked-phrase-item";
+            item.innerHTML = `
+                <span style="color: #e6e6eb;">${phrase}</span>
+                <button class="remove-phrase-btn" data-phrase="${phrase}">Remove</button>
+            `;
+            blockedPhrasesList.appendChild(item);
+        });
+        
+        document.querySelectorAll('.remove-phrase-btn').forEach(btn => {
+            btn.addEventListener('click', async (e) => {
+                const phrase = e.target.getAttribute('data-phrase');
+                
+                if (window.pywebview?.api?.remove_blocked_phrase) {
+                    await window.pywebview.api.remove_blocked_phrase(phrase);
+                } else {
+                    const phrases = storage.get('blockedPhrases') || [];
+                    storage.set('blockedPhrases', phrases.filter(p => p !== phrase));
+                }
+                
+                loadBlockedPhrases();
+            });
+        });
+    }
+
+    addBlockedPhraseBtn.addEventListener("click", async () => {
+        const phrase = blockedPhraseInput.value.trim();
+        
+        if (!phrase) {
+            blockedPhraseStatus.textContent = "Please enter a phrase";
+            blockedPhraseStatus.style.color = "#ef4444";
+            return;
+        }
+        
+        try {
+            if (window.pywebview?.api?.add_blocked_phrase) {
+                const result = await window.pywebview.api.add_blocked_phrase(phrase);
+                blockedPhraseStatus.textContent = result.success ? "Phrase added successfully" : (result.error || "Failed to add phrase");
+                blockedPhraseStatus.style.color = result.success ? "#22c55e" : "#ef4444";
+            } else {
+                const phrases = storage.get('blockedPhrases') || [];
+                if (!phrases.includes(phrase)) {
+                    phrases.push(phrase);
+                    storage.set('blockedPhrases', phrases);
+                    blockedPhraseStatus.textContent = "Phrase added successfully";
+                    blockedPhraseStatus.style.color = "#22c55e";
+                } else {
+                    blockedPhraseStatus.textContent = "Phrase already exists";
+                    blockedPhraseStatus.style.color = "#ef4444";
+                }
+            }
+            
+            blockedPhraseInput.value = "";
+            loadBlockedPhrases();
+        } catch (e) {
+            blockedPhraseStatus.textContent = "Error adding phrase";
+            blockedPhraseStatus.style.color = "#ef4444";
+        }
+    });
+
+    // User profile
+    const addUserBtn = document.getElementById("addUserBtn");
+    const usernameInput = document.getElementById("usernameInput");
+    const sharelinkInput = document.getElementById("sharelinkInput");
+    const userStatus = document.getElementById("userStatus");
+    const userProfileCard = document.getElementById("userProfileCard");
+    const userProfileContent = document.getElementById("userProfileContent");
+
+    addUserBtn.addEventListener("click", async () => {
+        const username = usernameInput.value.trim();
+        const sharelink = sharelinkInput.value.trim();
+
+        if (!username) {
+            userStatus.textContent = "Please enter a username";
+            userStatus.style.color = "#ef4444";
+            return;
+        }
+
+        userStatus.textContent = "Fetching profile...";
+        userStatus.style.color = "#9aa0b4";
+        
+        try {
+            let headshotUrl = "";
+            
+            if (window.pywebview?.api?.get_user_headshot) {
+                const result = await window.pywebview.api.get_user_headshot(username, sharelink);
+                
+                if (result.error) {
+                    userStatus.textContent = result.error;
+                    userStatus.style.color = "#ef4444";
+                    return;
+                }
+                
+                headshotUrl = result.headshotUrl;
+            } else {
+                // Fallback: Try to fetch from Roblox API directly
+                try {
+                    const userResponse = await fetch(`https://users.roblox.com/v1/users/search?keyword=${encodeURIComponent(username)}&limit=1`);
+                    const userData = await userResponse.json();
+                    
+                    if (userData.data && userData.data.length > 0) {
+                        const userId = userData.data[0].id;
+                        const thumbnailResponse = await fetch(`https://thumbnails.roblox.com/v1/users/avatar-headshot?userIds=${userId}&size=150x150&format=Png`);
+                        const thumbnailData = await thumbnailResponse.json();
+                        
+                        if (thumbnailData.data && thumbnailData.data.length > 0) {
+                            headshotUrl = thumbnailData.data[0].imageUrl;
+                        }
+                    }
+                } catch (apiError) {
+                    userStatus.textContent = "Error fetching from Roblox API";
+                    userStatus.style.color = "#ef4444";
+                    return;
+                }
+            }
+
+            if (headshotUrl) {
+                userProfileContent.innerHTML = `
+                    <div style="display: flex; flex-direction: column; align-items: center;">
+                        <img src="${headshotUrl}" alt="${username} Headshot" 
+                            style="width: 200px; height: 200px; border-radius: 12px; border: 2px solid #2a2f3a; object-fit: cover;">
+                        <div style="margin-top: 15px; font-size: 16px; font-weight: 600;">${username}</div>
+                        ${sharelink ? `
+                            <div style="margin-top: 15px; text-align: center; width: 100%;">
+                                <a href="${sharelink}" target="_blank" 
+                                    style="font-size: 13px; color: #7c7cff; word-break: break-all; text-decoration: none;">
+                                    ${sharelink}
+                                </a>
+                            </div>
+                        ` : ''}
+                    </div>
+                `;
+                
+                userProfileCard.style.display = "block";
+                userStatus.textContent = "User profile loaded!";
+                userStatus.style.color = "#22c55e";
+            } else {
+                userStatus.textContent = "Could not load user headshot";
+                userStatus.style.color = "#ef4444";
+            }
+            
+            usernameInput.value = "";
+            sharelinkInput.value = "";
+            
+        } catch (error) {
+            userStatus.textContent = "Error fetching profile: " + error.message;
+            userStatus.style.color = "#ef4444";
+        }
+    });
+
+    // Periodic updates
+    setInterval(async () => {
+        if (window.pywebview?.api?.get_biomes) {
+            try {
+                const updatedBiomes = await window.pywebview.api.get_biomes();
+                updatedBiomes.forEach(b => {
+                    const biomeObj = biomes.find(x => x.name === b.name);
+                    if (biomeObj) biomeObj.count = b.count;
+                });
+                renderBiomes();
+            } catch (error) {
+                console.error("Failed to update biomes:", error);
+            }
+        }
+    }, 500);
+
+    // Initialize on load
+    window.addEventListener("load", async () => {
+        await waitForAPI();
+        loadWebhookSettings();
+        loadBlockedPhrases();
+    });
+
+    window.addEventListener("pywebviewready", async () => {
+        await waitForAPI();
+        loadWebhookSettings();
+        loadBlockedPhrases();
+    });
+</script>
+
+</body>
+</html>
