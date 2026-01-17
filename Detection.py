@@ -138,4 +138,4 @@ class BiomeDetector:
 
             except Exception as e:
                 print("[Watcher] Error:", e)
-                time.sleep(1)
+                time.sleep(1) 
