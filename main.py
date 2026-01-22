@@ -8,10 +8,11 @@ import json
 import io
 import platform
 
-# Force macOS-only execution
+if platform.system() != "Darwin":
+    print("ERROR: This application only runs on macOS")
+    sys.exit(1)
 
-
-# Platform-specific modules (macOS only)
+# Required modules for macOS
 required_modules = [
     "webview",
     "requests",
@@ -40,10 +41,11 @@ import webview
 import requests
 import pyautogui
 import psutil
-from webhook import DiscordWebhook       # ← assuming you have this file
-from Detection import BiomeDetector      # ← assuming you have this file
-from Antiafk import AntiAFKWorker        # ← assuming you have this file
+from webhook import DiscordWebhook
+from Detection import BiomeDetector
+from Antiafk import AntiAFKWorker
 from tkinter import Tk, filedialog, simpledialog
+
 
 CONFIG_FILE = "config.json"
 PING_EVERYONE = {"Glitched", "Dreamspace", "Cyberspace"}
@@ -67,7 +69,7 @@ BIOME_IMAGES = {
 
 
 def get_roblox_log_folder():
-    """macOS Roblox log location"""
+    """Get macOS Roblox log folder"""
     return os.path.expanduser("~/Library/Logs/Roblox")
 
 
@@ -323,7 +325,7 @@ class LogWatcher:
 
 class API:
     def __init__(self):
-        print("[API] Initializing API...")
+        print("[API] Initializing API for macOS...")
         config = ConfigManager.load()
         self.start_time = time.time()
         self.biomes = list(BIOME_IMAGES.keys())
@@ -339,12 +341,8 @@ class API:
         
         self._load_webhook()
         log_folder = get_roblox_log_folder()
-        if log_folder and os.path.exists(log_folder):
-            self.log_watcher = LogWatcher(log_folder, self)
-            print("[API] Log watcher initialized for macOS")
-        else:
-            self.log_watcher = None
-            print("[API] WARNING: Could not locate Roblox logs folder")
+        self.log_watcher = LogWatcher(log_folder, self)
+        print(f"[API] Log watcher initialized for macOS")
         print("[API] Initialization complete")
 
     def get_runtime(self):
@@ -361,9 +359,13 @@ class API:
         self.callbacks.append(callback)
         return "Callback registered"
 
-    # ───────────────────────────────────────────────
-    #   Window show/hide methods removed (macOS limitation)
-    # ───────────────────────────────────────────────
+    def show_roblox_windows(self):
+        """Not available on macOS"""
+        return {"success": False, "message": "Window management not available on macOS"}
+    
+    def hide_roblox_windows(self):
+        """Not available on macOS"""
+        return {"success": False, "message": "Window management not available on macOS"}
 
     def toggle_anti_afk(self, enabled):
         try:
@@ -450,7 +452,6 @@ class API:
         except Exception as e:
             return {"success": False, "error": str(e)}
 
-    # File dialogs remain the same (tkinter works on macOS)
     def load_config_file(self):
         try:
             root = Tk()
@@ -523,9 +524,6 @@ class API:
             return {"success": False, "error": str(e)}
 
     def start_detection(self):
-        if not self.log_watcher:
-            return "Log watching not available"
-        
         if self.detection_running:
             print("[API] Detection already running")
             return "Already running"
@@ -549,19 +547,15 @@ class API:
                 self.stop_detection()
                 time.sleep(1)
             
-            print("[API] Attempting to close Roblox processes (macOS)...")
-            process_name = "RobloxPlayer"
+            print("[API] Closing Roblox processes...")
             
-            closed_count = 0
-            for proc in psutil.process_iter(['name', 'pid']):
+            for proc in psutil.process_iter(['name']):
                 try:
-                    if proc.info['name'] and process_name.lower() in proc.info['name'].lower():
+                    if proc.info['name'] and 'roblox' in proc.info['name'].lower():
                         proc.terminate()
-                        closed_count += 1
                 except Exception:
                     pass
-            
-            time.sleep(2.5)
+            time.sleep(2)
 
             log_folder = get_roblox_log_folder()
             deleted_count = 0
@@ -582,8 +576,8 @@ class API:
             return {
                 "success": True, 
                 "deleted": deleted_count, 
-                "closed_roblox": closed_count > 0,
-                "restarted_detection": was_running
+                "closed_roblox": True,
+                "reopened": was_running
             }
         except Exception as e:
             print(f"[API] Error deleting logs: {e}")
@@ -595,8 +589,7 @@ class API:
             return "Not running"
         
         print("[API] Stopping detection...")
-        if self.log_watcher:
-            self.log_watcher.stop()
+        self.log_watcher.stop()
         self.screenshot_timer.stop()
         self.detection_running = False
         print("[API] Detection stopped")
@@ -644,11 +637,6 @@ class API:
         except Exception as e:
             print(f"[Screenshot] Error sending scheduled screenshot: {e}")
 
-    # The rest of the class remains mostly unchanged...
-    # (manual_biome_detect, send_webhook_detection, get_config, save_config, 
-    #  add/remove blocked phrases, reset_counts, get_user_headshot, save_user,
-    #  get_saved_users, prompt_webhook, _load_webhook, get_webhook_settings, test_webhook)
-
     def manual_biome_detect(self, biome):
         if biome not in self.biome_counts:
             self.biome_counts[biome] = 0
@@ -665,7 +653,57 @@ class API:
             except Exception as e:
                 print(f"[API] Callback error: {e}")
 
-    # ... (keep all other methods below this point unchanged)
+    def send_webhook_detection(self, biome, from_hotkey=False):
+        try:
+            config = ConfigManager.load()
+            users = config.get("users", [])
+            webhook_settings = config.get("webhook", {})
+            
+            user_info = None
+            for user in users:
+                if user.get("sharelink"):
+                    user_info = user
+                    break
+            
+            if not user_info and users:
+                user_info = users[0]
+            
+            username = user_info.get("username") if user_info else None
+            sharelink = user_info.get("sharelink") if user_info else None
+            user_headshot = None
+            
+            if username:
+                try:
+                    headshot_result = self.get_user_headshot(username)
+                    if not headshot_result.get("error"):
+                        user_headshot = headshot_result.get("headshotUrl")
+                except Exception as e:
+                    print(f"[Webhook] Could not fetch headshot: {e}")
+            
+            biome_image_url = None
+            if webhook_settings.get("send_biome_png", True):
+                biome_image_url = BIOME_IMAGES.get(biome)
+            content = "@everyone" if biome in PING_EVERYONE else None
+            
+            screenshot_data = None
+            if webhook_settings.get("screenshot_enabled", False):
+                screenshot_data = self.take_screenshot()
+            
+            self.webhook.send_biome_detection(
+                biome=biome,
+                username=username,
+                user_headshot=user_headshot,
+                sharelink=sharelink,
+                biome_image_url=biome_image_url,
+                ping_content=content,
+                from_hotkey=from_hotkey
+            )
+            
+            if screenshot_data:
+                self.webhook.send_screenshot(screenshot_data)
+            
+        except Exception as e:
+            print(f"[Webhook] Error sending detection: {e}")
 
     def get_config(self):
         return ConfigManager.load()
@@ -700,10 +738,167 @@ class API:
         print("[API] Counters reset")
         return "Counters reset"
 
-    # ... keep the remaining methods (get_user_headshot, save_user, etc.)
+    def get_user_headshot(self, username, sharelink=""):
+        try:
+            user_response = requests.post(
+                "https://users.roblox.com/v1/usernames/users",
+                json={
+                    "usernames": [username],
+                    "excludeBannedUsers": False
+                },
+                timeout=10
+            )
+            
+            user_data = user_response.json()
+            
+            if not user_data.get("data") or len(user_data["data"]) == 0:
+                return {"error": "User not found"}
+            
+            user_id = user_data["data"][0]["id"]
+            
+            headshot_url = (
+                f"https://thumbnails.roblox.com/v1/users/avatar-headshot"
+                f"?userIds={user_id}&size=420x420&format=Png&isCircular=false"
+            )
+            
+            headshot_response = requests.get(headshot_url, timeout=10)
+            headshot_data = headshot_response.json()
+            
+            if not headshot_data.get("data") or len(headshot_data["data"]) == 0:
+                return {"error": "Could not fetch headshot"}
+            
+            headshot_image_url = headshot_data["data"][0]["imageUrl"]
+            
+            result = {
+                "username": username,
+                "userId": user_id,
+                "headshotUrl": headshot_image_url,
+                "sharelink": sharelink
+            }
+            
+            if sharelink:
+                self.save_user(username, user_id, sharelink)
+            
+            return result
+            
+        except requests.exceptions.RequestException as e:
+            print(f"[API] Error fetching user headshot: {e}")
+            return {"error": "Failed to fetch user headshot"}
+        except Exception as e:
+            print(f"[API] Unexpected error: {e}")
+            return {"error": str(e)}
+
+    def save_user(self, username, user_id, sharelink=""):
+        try:
+            config = ConfigManager.load()
+            
+            if "users" not in config:
+                config["users"] = []
+            
+            existing_user = next((u for u in config["users"] if u.get("userId") == user_id), None)
+            
+            if existing_user:
+                existing_user["username"] = username
+                existing_user["sharelink"] = sharelink
+                print(f"[API] Updated user: {username}")
+            else:
+                config["users"].append({
+                    "username": username,
+                    "userId": user_id,
+                    "sharelink": sharelink
+                })
+                print(f"[API] Added new user: {username}")
+            
+            ConfigManager.save(config)
+            return "User saved successfully"
+            
+        except Exception as e:
+            print(f"[API] Error saving user: {e}")
+            return {"error": str(e)}
+
+    def get_saved_users(self):
+        config = ConfigManager.load()
+        return config.get("users", [])
+
+    def prompt_webhook(self):
+        config = ConfigManager.load()
+        webhook_url = config.get("webhook", {}).get("webhook_url", "").strip()
+
+        if webhook_url:
+            print("[Webhook] Webhook already set, skipping prompt.")
+            return True
+
+        root = Tk()
+        root.withdraw()
+        root.attributes("-topmost", True)
+
+        webhook_input = simpledialog.askstring(
+            "Discord Webhook",
+            "Enter your Discord webhook URL:",
+            parent=root
+        )
+
+        root.destroy()
+
+        if not webhook_input:
+            print("[Webhook] No webhook provided. Webhook functionality will be disabled.")
+            return False
+
+        self.save_webhook_settings({
+            "webhook_url": webhook_input.strip(),
+            "screenshot_enabled": True,
+            "send_biome_png": True
+        })
+
+        print(f"[Webhook] Webhook saved and loaded")
+        return True
+
+    def _load_webhook(self):
+        config = ConfigManager.load()
+        webhook_config = config.get("webhook", {})
+        webhook_url = webhook_config.get("webhook_url", "").strip()
+
+        if webhook_url:
+            settings = {
+                "screenshot_enabled": webhook_config.get("screenshot_enabled", False),
+                "send_biome_png": webhook_config.get("send_biome_png", False)
+            }
+            try:
+                self.webhook = DiscordWebhook(webhook_url, settings)
+                print(f"[API] Webhook loaded successfully")
+            except Exception as e:
+                self.webhook = None
+                print(f"[API] Failed to create webhook: {e}")
+        else:
+            self.webhook = None
+            print("[API] No webhook URL configured")
+
+    def get_webhook_settings(self):
+        config = ConfigManager.load()
+        return config.get("webhook", {
+            "webhook_url": "",
+            "screenshot_enabled": False,
+            "send_biome_png": False
+        })
+
+    def test_webhook(self):
+        try:
+            config = ConfigManager.load()
+            webhook_url = config.get("webhook", {}).get("webhook_url", "")
+            if not webhook_url:
+                return {"success": False, "error": "No webhook URL set"}
+
+            response = requests.post(webhook_url, json={"content": "✅ Webhook test successful!"}, timeout=5)
+            if response.status_code in (200, 204):
+                return {"success": True}
+            else:
+                return {"success": False, "error": f"Discord returned status {response.status_code}"}
+        except Exception as e:
+            return {"success": False, "error": str(e)}
+
 
 if __name__ == "__main__":
-    print(f"[Main] Starting Ranger v2.0.0 on macOS")
+    print(f"[Main] Starting application on macOS...")
     
     api = API()
     

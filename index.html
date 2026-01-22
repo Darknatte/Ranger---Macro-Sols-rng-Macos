@@ -3,13 +3,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Ranger</title>
+    <title>Ranger - macOS</title>
     <style>
         * {
             margin: 0;
             padding: 0;
             box-sizing: border-box;
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Arial, sans-serif;
         }
 
         body {
@@ -356,6 +356,34 @@
             font-weight: 600;
             margin-left: 12px;
         }
+
+        .macos-info-box {
+            background: rgba(124,124,255,0.07);
+            border: 1px solid #7c7cff33;
+            border-radius: 10px;
+            padding: 18px;
+            margin-bottom: 20px;
+        }
+
+        .macos-info-box .label {
+            color: #7c7cff;
+            margin-bottom: 12px;
+        }
+
+        .macos-permission-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 8px 0;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        .macos-permission-item::before {
+            content: "•";
+            color: #7c7cff;
+            font-size: 18px;
+        }
     </style>
 </head>
 <body>
@@ -370,7 +398,7 @@
                 <label for="deleteLogsCheckbox">Delete Roblox logs before starting</label>
             </div>
             <div class="startup-description">
-                This will close Roblox and clear old log files. On macOS, logs are stored in ~/Library/Logs/Roblox/
+                This will close Roblox and clear old log files from ~/Library/Logs/Roblox/
             </div>
         </div>
 
@@ -410,6 +438,16 @@
     <div id="antiafk" class="page">
         <h1>Anti-AFK</h1>
 
+        <div class="macos-info-box">
+            <div class="label">macOS Setup Required</div>
+            <div style="margin-top:12px; line-height:1.6;">
+                <div class="macos-permission-item">Accessibility permissions required for keyboard simulation</div>
+                <div class="macos-permission-item">Go to System Preferences → Security & Privacy → Accessibility</div>
+                <div class="macos-permission-item">Add Python or your terminal app to the allowed list</div>
+                <div class="macos-permission-item">Backend connection: <span id="macosApiStatus" style="color:#ef4444; font-weight:600;">Not Connected</span></div>
+            </div>
+        </div>
+
         <div class="card">
             <div class="label">Anti-AFK Status</div>
             <div style="margin: 20px 0; display:flex; align-items:center; gap:24px; flex-wrap:wrap;">
@@ -426,11 +464,11 @@
             <div class="label">Movement Settings</div>
             <div class="checkbox-wrapper">
                 <input type="checkbox" id="walkAroundCheckbox" checked>
-                <label for="walkAroundCheckbox">Walk back and forth (W, S)</label>
+                <label for="walkAroundCheckbox">Walk around (W, A, S, D keys)</label>
             </div>
             <div class="checkbox-wrapper">
                 <input type="checkbox" id="jumpCheckbox" checked>
-                <label for="jumpCheckbox">Press Spacebar</label>
+                <label for="jumpCheckbox">Press Spacebar (jump)</label>
             </div>
         </div>
 
@@ -438,14 +476,14 @@
             <div class="label">Timing</div>
             <div style="display:grid; grid-template-columns:1fr 1fr; gap:24px; max-width:520px;">
                 <div>
-                    <div class="label" style="margin-bottom:8px;">Action every</div>
+                    <div class="label" style="margin-bottom:8px;">Action interval</div>
                     <input type="number" id="actionInterval" min="15" max="300" value="45" style="width:110px;">
-                    <span class="hint">seconds</span>
+                    <span class="hint">seconds between actions</span>
                 </div>
                 <div>
                     <div class="label" style="margin-bottom:8px;">Max idle time</div>
                     <input type="number" id="maxIdleTime" min="60" max="1800" value="300" style="width:110px;">
-                    <span class="hint">seconds</span>
+                    <span class="hint">seconds before timeout</span>
                 </div>
             </div>
         </div>
@@ -454,11 +492,11 @@
             <div class="label">Advanced Options</div>
             <div class="checkbox-wrapper">
                 <input type="checkbox" id="chatMessagesCheckbox">
-                <label for="chatMessagesCheckbox">Send random chat messages (only if you did age verification)</label>
+                <label for="chatMessagesCheckbox">Send random chat messages (requires age verification)</label>
             </div>
             <div id="chatMessagesContainer" style="margin:12px 0 0 36px; display:none;">
                 <textarea id="customChatMessages" rows="4" placeholder="One message per line... (leave empty for defaults)"></textarea>
-                <div class="hint">Keep messages natural & short</div>
+                <div class="hint">Keep messages natural & short to avoid detection</div>
             </div>
             <div class="checkbox-wrapper" style="margin-top:20px;">
                 <input type="checkbox" id="onlyInRobloxCheckbox" checked>
@@ -466,21 +504,14 @@
             </div>
         </div>
 
-        <div class="card" style="background:rgba(124,124,255,0.07); border-color:#7c7cff33;">
-            <div class="label" style="color:#7c7cff;">macOS Compatibility Notes</div>
-            <div style="margin-top:12px; line-height:1.5;">
-                • Window management uses macOS accessibility APIs<br>
-                • Keyboard simulation requires Accessibility permissions<br>
-                • Some features may require macOS 11.0 or later<br>
-                • Backend connection status: <span id="macosApiStatus" style="color:#ef4444;">Not Connected</span>
-            </div>
-        </div>
-
         <div class="card">
             <div class="label">Roblox Window Controls</div>
+            <div class="hint" style="margin-bottom:12px; color:#fbbf24;">
+                Note: Window show/hide features are not available on macOS
+            </div>
             <div style="margin-top:16px; display:flex; gap:12px;">
-                <button id="showRobloxBtn" style="flex:1;">Show Roblox</button>
-                <button id="hideRobloxBtn" style="flex:1;">Hide Roblox</button>
+                <button id="showRobloxBtn" style="flex:1;" disabled>Show Roblox (Windows only)</button>
+                <button id="hideRobloxBtn" style="flex:1;" disabled>Hide Roblox (Windows only)</button>
             </div>
             <div id="windowControlStatus" class="hint" style="margin-top:12px; min-height:1.4em; text-align:center;"></div>
         </div>
@@ -519,7 +550,7 @@
         <div class="card">
             <div class="label">Blocked Phrases</div>
             <div style="margin-top: 10px;">
-                <input id="blockedPhraseInput" type="text" placeholder="Enter phrase to block">
+                <input id="blockedPhraseInput" type="text" placeholder="Enter phrase to block from detection">
                 <button id="addBlockedPhraseBtn">Add Blocked Phrase</button>
             </div>
             <div id="blockedPhrasesList" style="margin-top: 15px;"></div>
@@ -546,24 +577,10 @@
 
 <script>
     // macOS-specific configuration
-    const isMacOS = navigator.platform.toUpperCase().indexOf('MAC') >= 0;
+    const isMacOS = true; // This version is macOS only
     let apiReady = false;
     let detectionRunning = false;
     let afkIsRunning = false;
-
-    // Storage using localStorage for persistence
-    const storage = {
-        get(key) {
-            try {
-                return JSON.parse(localStorage.getItem(key));
-            } catch {
-                return null;
-            }
-        },
-        set(key, value) {
-            localStorage.setItem(key, JSON.stringify(value));
-        }
-    };
 
     // Timer
     let dashboardTimerSeconds = 0;
@@ -587,8 +604,9 @@
             const checkAPI = () => {
                 if (window.pywebview && window.pywebview.api) {
                     apiReady = true;
-                    document.getElementById('macosApiStatus').textContent = 'Connected';
+                    document.getElementById('macosApiStatus').textContent = 'Connected ✓';
                     document.getElementById('macosApiStatus').style.color = '#22c55e';
+                    console.log('[macOS] Backend API connected');
                     resolve(true);
                 } else {
                     setTimeout(checkAPI, 100);
@@ -599,9 +617,9 @@
             // Timeout after 5 seconds
             setTimeout(() => {
                 if (!apiReady) {
-                    console.warn('Backend API not available - using localStorage mode');
-                    document.getElementById('macosApiStatus').textContent = 'Offline Mode';
-                    document.getElementById('macosApiStatus').style.color = '#fbbf24';
+                    console.warn('[macOS] Backend API not available');
+                    document.getElementById('macosApiStatus').textContent = 'Not Available ✗';
+                    document.getElementById('macosApiStatus').style.color = '#ef4444';
                     resolve(false);
                 }
             }, 5000);
@@ -629,12 +647,12 @@
                 const result = await window.pywebview.api.delete_roblox_logs();
 
                 if (result.success) {
-                    startupStatus.textContent = `Deleted ${result.deleted || '?'} log files`;
+                    startupStatus.textContent = `✓ Deleted ${result.deleted || 0} log file(s)`;
                     startupStatus.style.color = "#22c55e";
 
                     if (result.reopened) {
                         await new Promise(r => setTimeout(r, 700));
-                        startupStatus.textContent += " – Roblox reopened";
+                        startupStatus.textContent += " – Detection restarted";
                     }
                 } else {
                     startupStatus.textContent = result.error || "Operation failed";
@@ -643,7 +661,7 @@
 
                 await new Promise(r => setTimeout(r, 1800));
             } catch (e) {
-                startupStatus.textContent = "Error during cleanup";
+                startupStatus.textContent = "Error during cleanup: " + e.message;
                 startupStatus.style.color = "#ef4444";
                 await new Promise(r => setTimeout(r, 1800));
             } finally {
@@ -701,16 +719,8 @@
             div.innerHTML = `<span style="color: ${b.color}; font-weight: 600;">${b.name}</span>: ${b.count}`;
             listContainer.appendChild(div);
         });
-        storage.set('biomes', biomes);
     }
 
-    // Load saved biomes
-    const savedBiomes = storage.get('biomes');
-    if (savedBiomes) {
-        savedBiomes.forEach((saved, idx) => {
-            if (biomes[idx]) biomes[idx].count = saved.count || 0;
-        });
-    }
     renderBiomes();
 
     // Detection controls
@@ -781,7 +791,7 @@
             }
             
             toggleAfkBtn.textContent = afkIsRunning ? "Stop Anti-AFK" : "Start Anti-AFK";
-            afkStatus.textContent = afkIsRunning ? "✓ Running" : "Inactive";
+            afkStatus.textContent = afkIsRunning ? "✓ Running on macOS" : "Inactive";
             afkStatus.style.color = afkIsRunning ? "#22c55e" : "#9aa0b4";
             
         } catch(e) {
@@ -796,43 +806,17 @@
         document.getElementById("chatMessagesContainer").style.display = e.target.checked ? "block" : "none";
     });
 
-    // Window controls
-    document.getElementById("showRobloxBtn").addEventListener("click", async () => {
-        const status = document.getElementById("windowControlStatus");
-        if (window.pywebview?.api?.show_roblox_windows) {
-            try {
-                status.textContent = "Showing windows...";
-                const result = await window.pywebview.api.show_roblox_windows();
-                status.textContent = result.message || "Windows shown";
-                status.style.color = result.success ? "#22c55e" : "#ef4444";
-            } catch (e) {
-                status.textContent = "Error showing windows";
-                status.style.color = "#ef4444";
-            }
-        } else {
-            status.textContent = "Window control not available";
-            status.style.color = "#ef4444";
-        }
-        setTimeout(() => status.textContent = "", 3000);
+    // Window controls - disabled on macOS
+    document.getElementById("showRobloxBtn").addEventListener("click", () => {
+        document.getElementById("windowControlStatus").textContent = "Window controls not available on macOS";
+        document.getElementById("windowControlStatus").style.color = "#fbbf24";
+        setTimeout(() => document.getElementById("windowControlStatus").textContent = "", 3000);
     });
 
-    document.getElementById("hideRobloxBtn").addEventListener("click", async () => {
-        const status = document.getElementById("windowControlStatus");
-        if (window.pywebview?.api?.hide_roblox_windows) {
-            try {
-                status.textContent = "Hiding windows...";
-                const result = await window.pywebview.api.hide_roblox_windows();
-                status.textContent = result.message || "Windows hidden";
-                status.style.color = result.success ? "#22c55e" : "#ef4444";
-            } catch (e) {
-                status.textContent = "Error hiding windows";
-                status.style.color = "#ef4444";
-            }
-        } else {
-            status.textContent = "Window control not available";
-            status.style.color = "#ef4444";
-        }
-        setTimeout(() => status.textContent = "", 3000);
+    document.getElementById("hideRobloxBtn").addEventListener("click", () => {
+        document.getElementById("windowControlStatus").textContent = "Window controls not available on macOS";
+        document.getElementById("windowControlStatus").style.color = "#fbbf24";
+        setTimeout(() => document.getElementById("windowControlStatus").textContent = "", 3000);
     });
 
     // Webhook settings
@@ -852,14 +836,7 @@
                 screenshotCheckbox.checked = settings.screenshot_enabled || false;
                 biomePngCheckbox.checked = settings.send_biome_png || false;
             } catch (e) {
-                console.error("Failed to load webhook settings:", e);
-            }
-        } else {
-            const saved = storage.get('webhookSettings');
-            if (saved) {
-                webhookUrlInput.value = saved.webhook_url || "";
-                screenshotCheckbox.checked = saved.screenshot_enabled || false;
-                biomePngCheckbox.checked = saved.send_biome_png || false;
+                console.error("[macOS] Failed to load webhook settings:", e);
             }
         }
     }
@@ -887,14 +864,14 @@
 
             if (window.pywebview?.api?.save_webhook_settings) {
                 await window.pywebview.api.save_webhook_settings(settings);
+                webhookStatus.textContent = "✓ Webhook settings saved";
+                webhookStatus.style.color = "#22c55e";
             } else {
-                storage.set('webhookSettings', settings);
+                webhookStatus.textContent = "Backend not available";
+                webhookStatus.style.color = "#ef4444";
             }
-
-            webhookStatus.textContent = "Webhook settings saved";
-            webhookStatus.style.color = "#22c55e";
         } catch (error) {
-            webhookStatus.textContent = "Error saving settings";
+            webhookStatus.textContent = "Error: " + error.message;
             webhookStatus.style.color = "#ef4444";
         }
     });
@@ -914,17 +891,17 @@
         try {
             if (window.pywebview?.api?.test_webhook) {
                 const result = await window.pywebview.api.test_webhook();
-                webhookStatus.textContent = result.success ? "Webhook test successful!" : "Webhook test failed";
+                webhookStatus.textContent = result.success ? "✓ Webhook test successful!" : "✗ Webhook test failed";
                 webhookStatus.style.color = result.success ? "#22c55e" : "#ef4444";
             } else {
-                // Test webhook directly
+                // Fallback: Test webhook directly via fetch
                 const response = await fetch(webhookUrl, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
                         content: "🧪 Test message from Ranger (macOS)",
                         embeds: [{
-                            title: "Webhook Test",
+                            title: "Webhook Test - macOS",
                             description: "If you see this, your webhook is working correctly!",
                             color: 8167679,
                             timestamp: new Date().toISOString()
@@ -932,11 +909,11 @@
                     })
                 });
 
-                webhookStatus.textContent = response.ok ? "Webhook test successful!" : "Webhook test failed";
+                webhookStatus.textContent = response.ok ? "✓ Webhook test successful!" : "✗ Webhook test failed";
                 webhookStatus.style.color = response.ok ? "#22c55e" : "#ef4444";
             }
         } catch (error) {
-            webhookStatus.textContent = "Error testing webhook: " + error.message;
+            webhookStatus.textContent = "Error: " + error.message;
             webhookStatus.style.color = "#ef4444";
         }
     });
@@ -954,10 +931,8 @@
             try {
                 phrases = await window.pywebview.api.get_blocked_phrases();
             } catch (e) {
-                console.error("Failed to load blocked phrases:", e);
+                console.error("[macOS] Failed to load blocked phrases:", e);
             }
-        } else {
-            phrases = storage.get('blockedPhrases') || [];
         }
         
         blockedPhrasesList.innerHTML = "";
@@ -983,12 +958,8 @@
                 
                 if (window.pywebview?.api?.remove_blocked_phrase) {
                     await window.pywebview.api.remove_blocked_phrase(phrase);
-                } else {
-                    const phrases = storage.get('blockedPhrases') || [];
-                    storage.set('blockedPhrases', phrases.filter(p => p !== phrase));
+                    loadBlockedPhrases();
                 }
-                
-                loadBlockedPhrases();
             });
         });
     }
@@ -1005,25 +976,16 @@
         try {
             if (window.pywebview?.api?.add_blocked_phrase) {
                 const result = await window.pywebview.api.add_blocked_phrase(phrase);
-                blockedPhraseStatus.textContent = result.success ? "Phrase added successfully" : (result.error || "Failed to add phrase");
+                blockedPhraseStatus.textContent = result.success ? "✓ Phrase added" : (result.error || "Failed to add phrase");
                 blockedPhraseStatus.style.color = result.success ? "#22c55e" : "#ef4444";
+                blockedPhraseInput.value = "";
+                loadBlockedPhrases();
             } else {
-                const phrases = storage.get('blockedPhrases') || [];
-                if (!phrases.includes(phrase)) {
-                    phrases.push(phrase);
-                    storage.set('blockedPhrases', phrases);
-                    blockedPhraseStatus.textContent = "Phrase added successfully";
-                    blockedPhraseStatus.style.color = "#22c55e";
-                } else {
-                    blockedPhraseStatus.textContent = "Phrase already exists";
-                    blockedPhraseStatus.style.color = "#ef4444";
-                }
+                blockedPhraseStatus.textContent = "Backend not available";
+                blockedPhraseStatus.style.color = "#ef4444";
             }
-            
-            blockedPhraseInput.value = "";
-            loadBlockedPhrases();
         } catch (e) {
-            blockedPhraseStatus.textContent = "Error adding phrase";
+            blockedPhraseStatus.textContent = "Error: " + e.message;
             blockedPhraseStatus.style.color = "#ef4444";
         }
     });
@@ -1063,25 +1025,9 @@
                 
                 headshotUrl = result.headshotUrl;
             } else {
-                // Fallback: Try to fetch from Roblox API directly
-                try {
-                    const userResponse = await fetch(`https://users.roblox.com/v1/users/search?keyword=${encodeURIComponent(username)}&limit=1`);
-                    const userData = await userResponse.json();
-                    
-                    if (userData.data && userData.data.length > 0) {
-                        const userId = userData.data[0].id;
-                        const thumbnailResponse = await fetch(`https://thumbnails.roblox.com/v1/users/avatar-headshot?userIds=${userId}&size=150x150&format=Png`);
-                        const thumbnailData = await thumbnailResponse.json();
-                        
-                        if (thumbnailData.data && thumbnailData.data.length > 0) {
-                            headshotUrl = thumbnailData.data[0].imageUrl;
-                        }
-                    }
-                } catch (apiError) {
-                    userStatus.textContent = "Error fetching from Roblox API";
-                    userStatus.style.color = "#ef4444";
-                    return;
-                }
+                userStatus.textContent = "Backend not available";
+                userStatus.style.color = "#ef4444";
+                return;
             }
 
             if (headshotUrl) {
@@ -1102,7 +1048,7 @@
                 `;
                 
                 userProfileCard.style.display = "block";
-                userStatus.textContent = "User profile loaded!";
+                userStatus.textContent = "✓ User profile loaded!";
                 userStatus.style.color = "#22c55e";
             } else {
                 userStatus.textContent = "Could not load user headshot";
@@ -1113,7 +1059,7 @@
             sharelinkInput.value = "";
             
         } catch (error) {
-            userStatus.textContent = "Error fetching profile: " + error.message;
+            userStatus.textContent = "Error: " + error.message;
             userStatus.style.color = "#ef4444";
         }
     });
@@ -1129,19 +1075,21 @@
                 });
                 renderBiomes();
             } catch (error) {
-                console.error("Failed to update biomes:", error);
+                // Silently fail
             }
         }
     }, 500);
 
     // Initialize on load
     window.addEventListener("load", async () => {
+        console.log('[macOS] Waiting for backend API...');
         await waitForAPI();
         loadWebhookSettings();
         loadBlockedPhrases();
     });
 
     window.addEventListener("pywebviewready", async () => {
+        console.log('[macOS] Pywebview ready event received');
         await waitForAPI();
         loadWebhookSettings();
         loadBlockedPhrases();
